@@ -99,7 +99,7 @@ export interface ItemView {
   // The search box words and #tags to mark in the title; null without a text filter and for context rows.
   highlight: TextQuery | null;
   embed: { target: string | null; error: string | null; outline: OutlineView | null } | null;
-  // The pomodoro counts of all the items under this one in its file, shown or not; null without any.
+  // The pomodoro counts of the incomplete items under this one in its file, shown or not; null without any.
   estimate: Estimate | null;
   // Drop targets after the last shown descendant of each ancestor that ends here, innermost first.
   ends: { key: string; parentLine: number; depth: number; label: string }[];
@@ -114,7 +114,7 @@ export interface ZoomView {
 export type OutlineView =
   | { kind: 'cycle'; path: string }
   | { kind: 'missing' }
-  // `estimate` sums the pomodoro counts of the items that match the filter, embedded files included.
+  // `estimate` sums the pomodoro counts of the incomplete items that match the filter, embedded files included.
   | { kind: 'outline'; path: string; zoom: ZoomView | null; items: ItemView[]; addKind: RowKind; appendLine: number | null; appendChild: boolean; estimate: Estimate | null };
 
 // How a row is shown under the active filter.
@@ -134,7 +134,7 @@ export interface View {
   // `hunks` is null when the save failed without a conflicting external version.
   conflicts: { path: string; text: string; hunks: { ours: string | null; theirs: string | null }[] | null }[];
   outline: OutlineView | null;
-  // The pomodoro counts of the shown outline; null without any.
+  // The pomodoro counts of the incomplete items in the shown outline; null without any.
   estimate: Estimate | null;
   sidebarCollapsed: boolean;
   bookmarksValid: boolean;
@@ -1884,6 +1884,7 @@ export class Controller {
     const subtotals = new Map<number, Estimate>();
     const own = new Map<number, Estimate>();
     for (const row of rows) {
+      if (row.status === 'done') continue;
       const estimate = estimateOf(row.title);
       if (!estimate) continue;
       own.set(row.line, estimate);

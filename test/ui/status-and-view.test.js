@@ -569,14 +569,25 @@ describe('Tasks and pomodoro fields', () => {
     expect(field.selectionStart).toBe('c [🍅:: 0/2]'.length);
   });
 
-  it('sums the counts under a parent and of the items shown', async () => {
+  it('sums the incomplete counts under a parent and of the items shown', async () => {
     const { user, container, row, screen } = await setup({ 'tasks.md': text });
-    expect(row('parent').getByTitle('この項目の下にある項目のポモドーロ（実績/見積もり）').textContent).toBe('Σ 🍅 3/3');
-    expect(row('c [🍅:: 0/2]').queryByTitle('この項目の下にある項目のポモドーロ（実績/見積もり）')).toBeNull();
+    const subtotalLabel = 'この項目の下にある完了していない項目のポモドーロ（実績/見積もり）';
+    expect(row('parent').getByTitle(subtotalLabel).textContent).toBe('Σ 🍅 1/3');
+    expect(row('c [🍅:: 0/2]').queryByTitle(subtotalLabel)).toBeNull();
     const total = () => container.querySelector('.estimate-total')?.textContent;
-    expect(total()).toBe('🍅 3/5');
-    await user.selectOptions(screen.getByRole('combobox', { name: '表示する状態' }), 'not-done');
     expect(total()).toBe('🍅 1/5');
+    await user.selectOptions(screen.getByRole('combobox', { name: '表示する状態' }), 'done');
+    expect(container.querySelector('.estimate-total')).toBeNull();
+    await user.selectOptions(screen.getByRole('combobox', { name: '表示する状態' }), 'all');
+    await user.click(row('b [🍅:: 2]').getByRole('button', { name: '完了（クリックで未着手）' }));
+    expect(row('parent').getByTitle(subtotalLabel).textContent).toBe('Σ 🍅 3/3');
+    expect(total()).toBe('🍅 3/5');
+  });
+
+  it('shows no subtotal or total when all pomodoro items are done', async () => {
+    const { container, row } = await setup({ 'tasks.md': '- [ ] parent\n  - [x] b [🍅:: 2/2]\n' });
+    expect(row('parent').queryByTitle('この項目の下にある完了していない項目のポモドーロ（実績/見積もり）')).toBeNull();
+    expect(container.querySelector('.estimate-total')).toBeNull();
   });
 
   it('shows no total without any pomodoro field', async () => {
